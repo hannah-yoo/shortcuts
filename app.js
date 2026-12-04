@@ -10,6 +10,12 @@ const MEDIA_LABELS = {
   previous: "이전 트랙",
   mute: "음소거",
 };
+const ARROW_LABELS = {
+  up: "↑ 위쪽 방향키",
+  down: "↓ 아래쪽 방향키",
+  left: "← 왼쪽 방향키",
+  right: "→ 오른쪽 방향키",
+};
 const KNOB_LABELS = {
   volumeUp: "볼륨 높이기",
   volumeDown: "볼륨 낮추기",
@@ -123,9 +129,10 @@ function isValidConfig(value) {
     value.layers.length === 3 && value.layers.every((layer) =>
       layer && typeof layer.name === "string" && Array.isArray(layer.keys) &&
       layer.keys.length === 6 && layer.keys.every((key) =>
-        key && ["shortcut", "text", "media", "disabled"].includes(key.type) &&
+        key && ["shortcut", "text", "media", "arrow", "disabled"].includes(key.type) &&
         typeof key.value === "string" &&
-        (key.type !== "media" || Object.hasOwn(MEDIA_LABELS, key.value))) &&
+        (key.type !== "media" || Object.hasOwn(MEDIA_LABELS, key.value)) &&
+        (key.type !== "arrow" || Object.hasOwn(ARROW_LABELS, key.value))) &&
       layer.knob && Number.isInteger(layer.knob.sensitivity) &&
       layer.knob.sensitivity >= 1 && layer.knob.sensitivity <= 10 &&
       Object.hasOwn(KNOB_LABELS, layer.knob.clockwise) &&
@@ -181,6 +188,7 @@ function keyDisplay(key) {
   if (key.type === "disabled") return "—";
   if (key.type === "text") return key.value || "텍스트";
   if (key.type === "media") return MEDIA_LABELS[key.value] || "미디어";
+  if (key.type === "arrow") return ARROW_LABELS[key.value] || "방향키";
   return key.value || "단축키";
 }
 
@@ -273,18 +281,19 @@ function renderActionField(key) {
   const label = document.createElement("label");
   label.className = "field-label";
   label.htmlFor = "action-value";
-  const input = document.createElement(key.type === "media" ? "select" : "input");
+  const input = document.createElement(["media", "arrow"].includes(key.type) ? "select" : "input");
   input.id = "action-value";
 
-  if (key.type === "media") {
-    label.textContent = "미디어 기능";
-    for (const [value, text] of Object.entries(MEDIA_LABELS)) {
+  if (key.type === "media" || key.type === "arrow") {
+    const options = key.type === "media" ? MEDIA_LABELS : ARROW_LABELS;
+    label.textContent = key.type === "media" ? "미디어 기능" : "보낼 방향키";
+    for (const [value, text] of Object.entries(options)) {
       const option = document.createElement("option");
       option.value = value;
       option.textContent = text;
       input.append(option);
     }
-    input.value = Object.hasOwn(MEDIA_LABELS, key.value) ? key.value : "playPause";
+    input.value = Object.hasOwn(options, key.value) ? key.value : Object.keys(options)[0];
     input.addEventListener("change", () => updateSelectedKey(input.value));
     const selectWrap = document.createElement("div");
     selectWrap.className = "select-wrap";
@@ -310,6 +319,7 @@ function summaryText(key) {
   if (key.type === "shortcut") return key.value || "단축키";
   if (key.type === "text") return key.value || "텍스트";
   if (key.type === "media") return MEDIA_LABELS[key.value] || "미디어";
+  if (key.type === "arrow") return ARROW_LABELS[key.value] || "방향키";
   return "사용 안 함";
 }
 
@@ -447,7 +457,7 @@ document.querySelector("#knob-select").addEventListener("click", () => {
 
 elements.actionType.addEventListener("change", () => {
   const type = elements.actionType.value;
-  const defaultValue = type === "media" ? "playPause" : "";
+  const defaultValue = type === "media" ? "playPause" : type === "arrow" ? "up" : "";
   currentLayer().keys[selectedControl.index] = { type, value: defaultValue };
   saveConfig();
   render();

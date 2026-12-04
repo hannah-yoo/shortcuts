@@ -12,6 +12,7 @@
     ";": 51, "'": 52, "`": 53, ",": 54, ".": 55, "/": 56,
     left: 80, right: 79, up: 82, down: 81,
   };
+  const ARROW_KEYS = new Set(["up", "down", "left", "right"]);
   const MODIFIERS = { "⌃": 1, ctrl: 1, control: 1, "⇧": 2, shift: 2, "⌥": 4, alt: 4, option: 4, "⌘": 8, cmd: 8, command: 8, meta: 8 };
 
   function report(bytes) {
@@ -52,6 +53,9 @@
     let kind;
     let payload;
     if (action.type === "shortcut") {
+      kind = 1;
+      payload = [1, ...shortcut(action.value)];
+    } else if (action.type === "arrow" && ARROW_KEYS.has(action.value)) {
       kind = 1;
       payload = [1, ...shortcut(action.value)];
     } else if (action.type === "media" && Object.hasOwn(MEDIA, action.value)) {

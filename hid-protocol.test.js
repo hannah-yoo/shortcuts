@@ -11,6 +11,20 @@ test("encodes Mac shortcut and media bindings with their layer and target", () =
   assert.deepEqual([...scroll.slice(9, 15)], [1, 0, 0, 0, 0, 0xfd]);
 });
 
+test("encodes key mappings as single unmodified arrow-key presses", () => {
+  const directions = [
+    ["up", 82],
+    ["down", 81],
+    ["left", 80],
+    ["right", 79],
+  ];
+  for (const [direction, keyCode] of directions) {
+    const report = protocol.binding(0, 1, { type: "arrow", value: direction });
+    assert.deepEqual([...report.slice(0, 12)], [0xfd, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, keyCode]);
+  }
+  assert.throws(() => protocol.binding(0, 1, { type: "arrow", value: "enter" }), /지원하지/);
+});
+
 test("rejects unsupported, ambiguous and empty actions before any write", () => {
   assert.throws(() => protocol.binding(0, 1, { type: "text", value: "안녕" }), /지원하지/);
   assert.throws(() => protocol.binding(0, 1, { type: "shortcut", value: "⌘ A B" }), /하나만/);
