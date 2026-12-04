@@ -2,6 +2,7 @@ const STORAGE_KEY = "knob-studio-config-v1";
 const KEY_TEST_STORAGE_KEY = "knob-studio-key-test-v1";
 
 const KEY_NAMES = ["01", "02", "03", "04", "05", "06"];
+const DEVICE_KEY_ORDER = [2, 3, 1, 4, 0, 5];
 const LAYER_NAMES = ["일상", "크리에이티브", "미디어"];
 const MEDIA_LABELS = {
   playPause: "재생 / 일시 정지",
@@ -211,9 +212,11 @@ function renderLayerTabs() {
 
 function renderKeys() {
   elements.grid.replaceChildren();
-  currentLayer().keys.forEach((key, index) => {
+  for (const index of DEVICE_KEY_ORDER) {
+    const key = currentLayer().keys[index];
     const button = document.createElement("button");
     button.type = "button";
+    button.dataset.keyIndex = String(index);
     button.className = `keycap${selectedControl.type === "key" && selectedControl.index === index ? " selected" : ""}`;
     button.setAttribute("aria-label", `키 ${KEY_NAMES[index]}: ${keyDisplay(key)}`);
     const number = document.createElement("span");
@@ -233,7 +236,7 @@ function renderKeys() {
       elements.keyTestInput.focus();
     });
     elements.grid.append(button);
-  });
+  }
   document.querySelector("#knob-select").classList.toggle("selected", selectedControl.type === "knob");
 }
 
@@ -422,7 +425,7 @@ elements.keyTestInput.addEventListener("keydown", (event) => {
     elements.keyTestStatus.textContent = `등록된 키 ${KEY_NAMES[index]} 입력을 감지했습니다.`;
     clearTimeout(keyTestTimer);
     elements.grid.querySelectorAll(".detected").forEach((key) => key.classList.remove("detected"));
-    const key = elements.grid.children[index];
+    const key = elements.grid.querySelector(`[data-key-index="${index}"]`);
     key.classList.add("detected");
     keyTestTimer = setTimeout(() => key.classList.remove("detected"), 700);
   }
